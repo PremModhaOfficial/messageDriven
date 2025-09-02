@@ -1,0 +1,34 @@
+#+TITLE: Consolidated Progress Report: Message-Driven Programming
+#+AUTHOR: Prem Modha
+#+DATE: <2025-09-02 Tue>
+
+* Summary of Researched Topics
+  - Core Concepts (Message vs. Event)
+  - Advantages and Trade-offs
+  - Design Patterns (Pub/Sub, Queuing)
+  - Applicable Tools (Erlang, MDBs, Kafka, RabbitMQ)
+  - Learning Strategies & Mini-Projects
+  - Analogies and Metaphors
+  - Advanced Topics (Delivery Guarantees, Idempotency, Schema Management, Backpressure)
+
+* Key Conceptual Understanding
+  - **Message-Driven vs. Event-Driven Systems:**
+    - A message is a directed piece of data sent with a specific purpose (like a letter addressed to a specific mailbox).
+    - An event is a broadcast signal that announces a state change, without knowledge of who might be listening (like a public announcement in a marketplace).
+  - **Core Benefits:** Enables systems to be asynchronous, loosely coupled, scalable, and fault-tolerant.
+  - **Common Trade-offs:** Initial complexity of setting up a message broker, difficulty of debugging asynchronous workflows, and the need to manage message delivery guarantees.
+
+* Illustrative Analogies
+  - **Restaurant Kitchen:** A waiter (producer) places an order on a ticket queue. A chef (consumer) picks up the ticket when ready, decoupling their work.
+  - **Office Mailbox:** Each worker has a personal mailbox and processes their mail independently and at their own pace.
+
+* Practical Implementation & Hands-On Exercises
+  - **1.1. In-Memory Demo: Java BlockingQueue**
+    - A simple Producer-Consumer demo was built using a shared `BlockingQueue`.
+    - A special “poison pill” message (“END”) was used to signal graceful shutdown.
+    - The demo was extended to use two consumers sharing a single queue, successfully simulating load balancing.
+  - **1.2. Message Broker Demo: ActiveMQ & JMS**
+    - The ActiveMQ message broker was installed and started.
+    - A JMS Producer application was created to connect to ActiveMQ and send text messages to a destination named `demoQueue`.
+    - A separate JMS Consumer application implemented the `MessageListener` interface to listen to `demoQueue` and process incoming messages asynchronously.
+    - Running multiple consumer instances demonstrated that ActiveMQ automatically load-balanced the messages between them.
