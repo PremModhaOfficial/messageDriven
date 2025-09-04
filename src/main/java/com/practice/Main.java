@@ -8,10 +8,10 @@ import com.practice.simple.MessageProducer;
 
 public class Main
 {
+
     public static void main(String[] args)
     {
         var queue = new LinkedBlockingQueue<Message>();
-
 
         var producer = new Thread(new MessageProducer(queue));
         var consumer1 = new Thread(new MessageConsumer(queue));
@@ -21,7 +21,5 @@ public class Main
         producer.start();
         consumer1.start();
         consumer2.start();
-
-
     }
 }
