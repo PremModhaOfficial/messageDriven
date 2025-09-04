@@ -1,0 +1,42 @@
+#+TITLE: Summary of ZeroMQ Guide - Chapter 2
+
+* Sockets and Patterns
+
+* following are the concepts i covered today which are but not limited to
+** Core Concepts
+- ZeroMQ is an asynchronous, message-based communication library.
+- It operates differently from traditional TCP sockets, managing connections and reconnections automatically.
+
+** Socket Lifecycle
+- Sockets are created, configured, and then connected to a network.
+- Use =zmq_bind()= to create an endpoint that accepts connections.
+- Use =zmq_connect()= to connect to an endpoint.
+- Handles dynamic clients and servers; components can start and stop without breaking the system.
+
+** Sending and Receiving
+- I/O operations happen in a background thread.
+- The =zmq_send()= function is non-blocking.
+- ZeroMQ imposes its own framing on data messages.
+
+** Transport Protocols
+- Supports various protocols:
+  - =tcp=: for network communication
+  - =ipc=: for inter-process communication on the same machine
+  - =inproc=: for in-process (thread-to-thread) communication
+
+** Advanced Topics
+- Use =zmq_poll()= to handle I/O from multiple sockets in a single thread.
+- Supports sending and receiving multipart messages.
+
+** Messaging Patterns
+- The guide covers several high-level patterns built on ZeroMQ sockets:
+  - *Request-Reply*: For client-server communication.
+  - *Publish-Subscribe*: For one-to-many data distribution.
+  - *Pipeline*: For distributing tasks in a processing pipeline.
+
+** Best Practices
+- Always perform proper error handling.
+- Be mindful of memory leaks.
+- Ensure a clean shutdown procedure for applications.
+
+* Practical Code Practice from above topics
