@@ -1,0 +1,20 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/home/prem-modha/projects/learnByBuilding/messageDriven/logs/.0f8abfb35d512add82f71bbaeb4283478925087f-audit.json",
+    "files": [
+        {
+            "date": 1757503684276,
+            "name": "/home/prem-modha/projects/learnByBuilding/messageDriven/logs/mcp-puppeteer-2025-09-10.log",
+            "hash": "fc29a02b6feabcde486f8aedd7d30fffd7ffe06fa0af4c6def0325175c9c32e4"
+        },
+        {
+            "date": 1757568554045,
+            "name": "/home/prem-modha/projects/learnByBuilding/messageDriven/logs/mcp-puppeteer-2025-09-11.log",
+            "hash": "ecfdf922ae6e6647900dcc4c56f6ba43aaea62d33fcaa64272538267d1e7d850"
+        }
+    ],
+    "hashType": "sha256"
+}

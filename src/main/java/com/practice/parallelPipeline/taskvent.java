@@ -4,13 +4,10 @@ import java.util.Random;
 import org.zeromq.SocketType;
 import org.zeromq.ZContext;
 
-public class taskvent
-{
+public class taskvent {
 
-    public static void main(String[] args)
-    {
-        try (var context = new ZContext())
-        {
+    public static void main(String[] args) {
+        try (var context = new ZContext()) {
             var sender = context.createSocket(SocketType.PUSH);
             sender.bind("tcp://*:5555");
             var sink = context.createSocket(SocketType.PUSH);
@@ -24,8 +21,7 @@ public class taskvent
             Random sRandom = new Random(System.currentTimeMillis());
             int task_nmbr;
             var total_millis = 0;
-            for (task_nmbr = 0; task_nmbr < 100; task_nmbr++)
-            {
+            for (task_nmbr = 0; task_nmbr < 100; task_nmbr++) {
                 int workLoad;
 
                 workLoad = sRandom.nextInt(100) + 1;
@@ -36,8 +32,6 @@ public class taskvent
             }
             System.out.println("Total cost: %d".formatted(total_millis));
             Thread.sleep(1000);
-        } catch (Exception e)
-        {
-        }
+        } catch (Exception e) {}
     }
 }

@@ -21,6 +21,8 @@ class sink
 
             var receved = pull.recvStr();
 
+            System.out.println("receved = " + receved);
+
             var t_start = System.currentTimeMillis();
             int taskNumber;
             for (taskNumber = 0; taskNumber < 100; taskNumber++)
@@ -31,7 +33,8 @@ class sink
                 {
                     System.out.print(":");
 
-                } else
+                }
+                else
                 {
                     System.out.print(".");
                 }
@@ -43,7 +46,8 @@ class sink
 
             killSwich.send("SHUTDOWN ALL");
 
-        } catch (Exception exception)
+        }
+        catch (Exception exception)
         {
             exception.printStackTrace();
         }
