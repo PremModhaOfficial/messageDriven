@@ -33,7 +33,8 @@ public class abstractedRouterDealer
                     sendWithDelem(dealer, "Ready");
                 }
 
-            } catch (Exception exception)
+            }
+            catch (Exception exception)
             {
             }
         }

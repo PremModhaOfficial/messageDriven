@@ -4,7 +4,7 @@ import org.zeromq.SocketType;
 import org.zeromq.ZContext;
 import org.zeromq.ZMQ.Poller;
 
-public class REQClient
+class REQClient
 {
     private static final int    TOTAL_RETIRES   = 3;
     private static final int    REQUEST_TIMEOUT = 2500;

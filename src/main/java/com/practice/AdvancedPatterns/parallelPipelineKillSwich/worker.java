@@ -21,8 +21,6 @@ class worker
             var killSwich = context.createSocket(SocketType.SUB);
             killSwich.connect("tcp://localhost:5557");
             killSwich.subscribe("SHUTDOWN");
-            var shuldKill = "";
-
             var items = context.createPoller(2);
             items.register(killSwich, Poller.POLLIN);
             items.register(pull, Poller.POLLIN);
@@ -32,7 +30,7 @@ class worker
                 if (items.pollin(1))
                 {
                     var message = pull.recvStr(0);
-                    var nsecs = Long.parseLong(message);
+                    var nsecs   = Long.parseLong(message);
 
                     System.out.println(message + ".");
                     System.out.flush();
@@ -43,7 +41,8 @@ class worker
                 if (items.pollin(0)) break;
             }
 
-        } catch (Exception exception)
+        }
+        catch (Exception exception)
         {
             // TODO: handle exception
         }

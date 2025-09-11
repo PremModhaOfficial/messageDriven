@@ -12,7 +12,6 @@ import zmq.ZMQ;
 
 public class clinet
 {
-	final private static byte[]  ident   = "clietnt-%s".formatted(System.nanoTime()).getBytes(ZMQ.CHARSET);
 	final private static Scanner SCANNER = new Scanner(System.in);
 
 	public static void main(String[] args)

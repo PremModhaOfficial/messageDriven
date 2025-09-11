@@ -1,14 +1,20 @@
 package com.practice.zeroUtil;
 
 
+import static org.zeromq.ZMQ.Curve.generateKeyPair;
+
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
+import org.zeromq.SocketType;
 import org.zeromq.ZMQ;
 import org.zeromq.ZMQ.Context;
+import org.zeromq.ZMQ.Curve.KeyPair;
 import org.zeromq.ZMQ.Socket;
+
+import lombok.NonNull;
 
 public class ZHelper
 {
@@ -22,9 +28,9 @@ public class ZHelper
         System.out.println("----------------------------------------");
         while (true)
         {
-            byte[] msg = sock.recv(0);
+            byte[]  msg    = sock.recv(0);
             boolean isText = true;
-            String data = "";
+            String  data   = "";
             for (int i = 0; i < msg.length; i++)
             {
                 if (msg[i] < 32 || msg[i] > 127)
@@ -42,18 +48,18 @@ public class ZHelper
 
     public static void setId(Socket sock)
     {
-        String identity = String.format("%04X-%04X", rand.nextInt(), rand.nextInt());
+        String identity = String.format("%04X-%04X", rand.nextInt(0x10000), rand.nextInt(0x10000));
 
         sock.setIdentity(identity.getBytes(ZMQ.CHARSET));
     }
 
     public static List<Socket> buildZPipe(Context ctx)
     {
-        Socket socket1 = ctx.socket(ZMQ.PAIR);
+        Socket socket1 = ctx.socket(SocketType.PAIR);
         socket1.setLinger(0);
         socket1.setHWM(1);
 
-        Socket socket2 = ctx.socket(ZMQ.PAIR);
+        Socket socket2 = ctx.socket(SocketType.PAIR);
         socket2.setLinger(0);
         socket2.setHWM(1);
 
@@ -62,6 +68,15 @@ public class ZHelper
         socket2.connect(iface);
 
         return Arrays.asList(socket1, socket2);
+    }
+
+    public static KeyPair configureCurveSecurity(Socket socket, byte[] serverPublicKey)
+    {
+        var clientKeyPair = generateKeyPair();
+        socket.setCurvePublicKey(clientKeyPair.publicKey.getBytes(ZMQ.CHARSET));
+        socket.setCurveSecretKey(clientKeyPair.secretKey.getBytes(ZMQ.CHARSET));
+        socket.setCurveServerKey(serverPublicKey);
+        return clientKeyPair;
     }
 }
 

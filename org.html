@@ -3,10 +3,10 @@
 "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
-<!-- 2025-09-10 Wed 19:07 -->
+<!-- 2025-09-11 Thu 19:30 -->
 <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ZeroMQ Security - Combined Progress Report</title>
+<title>Progress Report</title>
 <meta name="author" content="Prem Modha" />
 <meta name="generator" content="Org Mode" />
 <style type="text/css">
@@ -196,74 +196,134 @@
 </head>
 <body>
 <div id="content" class="content">
-<h1 class="title">ZeroMQ Security - Combined Progress Report</h1>
+<h1 class="title">Progress Report</h1>
 <div id="table-of-contents" role="doc-toc">
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org3cd6ed6">1. Summary</a></li>
-<li><a href="#orga22c6f1">2. Goals</a></li>
-<li><a href="#orgf963008">3. Key Findings &amp; Decisions</a></li>
-<li><a href="#org02dcdca">4. Work Completed</a></li>
-<li><a href="#orgf943c46">5. Today&rsquo;s Outcome (2025-09-10)</a></li>
+<li><a href="#org7d6aabd">1. Topic: Client-Side Reliability and Reliable Queuing in ZeroMQ</a>
+<ul>
+<li><a href="#org19886bc">1.1. Lazy Pirate Pattern</a></li>
+<li><a href="#orgb0eac08">1.2. Simple Pirate Pattern</a></li>
+<li><a href="#orgdf39d76">1.3. Heartbeating</a></li>
+</ul>
+</li>
+<li><a href="#org5777468">2. Summary</a></li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org3cd6ed6" class="outline-2">
-<h2 id="org3cd6ed6"><span class="section-number-2">1.</span> Summary</h2>
+<div id="outline-container-org7d6aabd" class="outline-2">
+<h2 id="org7d6aabd"><span class="section-number-2">1.</span> Topic: Client-Side Reliability and Reliable Queuing in ZeroMQ</h2>
 <div class="outline-text-2" id="text-1">
+</div>
+<div id="outline-container-org19886bc" class="outline-3">
+<h3 id="org19886bc"><span class="section-number-3">1.1.</span> Lazy Pirate Pattern</h3>
+<div class="outline-text-3" id="text-1-1">
 <ul class="org-ul">
-<li><b><b>Status:</b></b> In progress.</li>
-<li><b><b>Purpose:</b></b> Evaluate secure transport for ZeroMQ. Design secure dynamic key-distribution.</li>
-<li><b><b>Outcome:</b></b> Reviewed CurveZMQ and TLS via stunnel. Designed a secure Java bootstrap flow.</li>
+<li>Achieves simple reliable request-reply by modifying the client.</li>
+<li>Mechanisms:
+<ul class="org-ul">
+<li>Poll REQ socket before receiving reply.</li>
+<li>Resend request on timeout.</li>
+<li>Abandon after multiple failed attempts.</li>
+</ul></li>
+<li>Challenges:
+<ul class="org-ul">
+<li>REQ socket enforces strict send/receive (EFSM errors).</li>
+<li>Solution: Close and reopen REQ socket after error.</li>
+</ul></li>
+<li>Implementation:
+<ul class="org-ul">
+<li><code>Example.java</code>: Client with retries, timeouts, and reconnection.</li>
+<li><code>Example.java</code>: Server simulating crashes and overloads.</li>
+</ul></li>
+<li>Observations:
+<ul class="org-ul">
+<li>Client sequences requests to ensure no loss/duplication.</li>
+<li>Brute-force reconnection works, but limited to a single server.</li>
+</ul></li>
+<li>Pros:
+<ul class="org-ul">
+<li>Simple, easy to integrate with existing code.</li>
+<li>Automatic reconnection handled by ZeroMQ.</li>
+</ul></li>
+<li>Cons:
+<ul class="org-ul">
+<li>No failover to alternate servers.</li>
+</ul></li>
 </ul>
 </div>
 </div>
-<div id="outline-container-orga22c6f1" class="outline-2">
-<h2 id="orga22c6f1"><span class="section-number-2">2.</span> Goals</h2>
+<div id="outline-container-orgb0eac08" class="outline-3">
+<h3 id="orgb0eac08"><span class="section-number-3">1.2.</span> Simple Pirate Pattern</h3>
+<div class="outline-text-3" id="text-1-2">
+<ul class="org-ul">
+<li>Extends Lazy Pirate with a queue proxy.</li>
+<li>Architecture:
+<ul class="org-ul">
+<li>Clients connect to a queue proxy.</li>
+<li>Queue distributes requests to stateless workers.</li>
+</ul></li>
+<li>Benefits:
+<ul class="org-ul">
+<li>Multiple workers handle failures transparently.</li>
+<li>Workers can join/leave dynamically.</li>
+</ul></li>
+<li>Weakness:
+<ul class="org-ul">
+<li>Central queue is a single point of failure.</li>
+</ul></li>
+<li>Components:
+<ul class="org-ul">
+<li><code>SimpleQueue.java</code>: Broker based on load-balancing pattern.</li>
+<li><code>PirateWorker.java</code>: Adapted Lazy Pirate server with REQ &ldquo;ready&rdquo; signaling.</li>
+</ul></li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgdf39d76" class="outline-3">
+<h3 id="orgdf39d76"><span class="section-number-3">1.3.</span> Heartbeating</h3>
+<div class="outline-text-3" id="text-1-3">
+<ul class="org-ul">
+<li>Purpose: Detect whether peers are alive or dead.</li>
+<li>Models:
+<ol class="org-ol">
+<li>Shrugging it off (no heartbeat, unreliable).</li>
+<li>One-way heartbeats (simple but prone to false failures).</li>
+<li>Ping-pong heartbeats (two-way, more robust).</li>
+</ol></li>
+<li>Paranoid Pirate uses one-way style but could use ping-pong.</li>
+<li>Key Implementation Points:
+<ul class="org-ul">
+<li>Poll loop manages both messages and heartbeat events.</li>
+<li>Heartbeats double as keep-alives for TCP.</li>
+<li>Configurable intervals required for real deployments.</li>
+</ul></li>
+<li>Practical Tips:
+<ul class="org-ul">
+<li>Build heartbeat first, then messaging logic.</li>
+<li>Use logging/tracing for debugging.</li>
+<li>Handle false positives by treating any traffic as a heartbeat.</li>
+</ul></li>
+</ul>
+</div>
+</div>
+</div>
+<div id="outline-container-org5777468" class="outline-2">
+<h2 id="org5777468"><span class="section-number-2">2.</span> Summary</h2>
 <div class="outline-text-2" id="text-2">
 <ul class="org-ul">
-<li>Prototype a secure bootstrap process.</li>
-<li>Compare performance of CurveZMQ and TLS.</li>
-<li>Create a working Java demo.</li>
-<li>Prepare deployable stunnel configs.</li>
-</ul>
-</div>
-</div>
-<div id="outline-container-orgf963008" class="outline-2">
-<h2 id="orgf963008"><span class="section-number-2">3.</span> Key Findings &amp; Decisions</h2>
-<div class="outline-text-2" id="text-3">
-<ul class="org-ul">
-<li><b><b>Recommendation:</b></b> Use CurveZMQ for performance. Use TLS tunneling for enterprise PKI/compliance.</li>
-<li><b><b>Decision:</b></b> Do not broadcast unsigned keys. Sign them with a long-term key.</li>
-</ul>
-</div>
-</div>
-<div id="outline-container-org02dcdca" class="outline-2">
-<h2 id="org02dcdca"><span class="section-number-2">4.</span> Work Completed</h2>
-<div class="outline-text-2" id="text-4">
-<ul class="org-ul">
-<li>Approaches reviewed: CurveZMQ and TLS via stunnel.</li>
-<li>Pseudocode created for Java server/client key-distribution.</li>
-<li>Performance tradeoffs documented.</li>
-</ul>
-</div>
-</div>
-<div id="outline-container-orgf943c46" class="outline-2">
-<h2 id="orgf943c46"><span class="section-number-2">5.</span> Today&rsquo;s Outcome (2025-09-10)</h2>
-<div class="outline-text-2" id="text-5">
-<ul class="org-ul">
-<li>Designed a secure key distribution architecture. It uses <b><b>stunnel</b></b> and a dedicated <b><b>PUB/SUB</b></b> channel.</li>
-<li>Clients get the server&rsquo;s public key from a secure PUB/SUB channel.</li>
-<li>The client then builds a secure socket.</li>
+<li>Covered progression from client-side retries (Lazy Pirate) → proxy-based reliability (Simple Pirate) → robust queue/worker monitoring (Paranoid Pirate).</li>
+<li>Learned importance of heartbeating for failure detection and recovery.</li>
+<li>Gained hands-on understanding of REQ/DEALER roles in reliability patterns.</li>
 </ul>
 </div>
 </div>
 </div>
 <div id="postamble" class="status">
-<p class="date">Date: 2025-09-10 Wed 00:00</p>
+<p class="date">Date: 2025-09-11</p>
 <p class="author">Author: Prem Modha</p>
-<p class="date">Created: 2025-09-10 Wed 19:07</p>
+<p class="date">Created: 2025-09-11 Thu 19:30</p>
 </div>
 </body>
 </html>

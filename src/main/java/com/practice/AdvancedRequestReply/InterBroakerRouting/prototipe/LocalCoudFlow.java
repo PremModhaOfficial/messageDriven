@@ -1,7 +1,6 @@
 package com.practice.AdvancedRequestReply.InterBroakerRouting.prototipe;
 
 import java.io.IOException;
-import java.lang.annotation.ElementType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Random;
@@ -12,15 +11,12 @@ import org.zeromq.ZFrame;
 import org.zeromq.ZMsg;
 import org.zeromq.ZMQ.Poller;
 
-import com.practice.parallelPipeline.worker;
-import com.practice.zeroUtil.Constants;
-
 import zmq.ZMQ;
 
 public class LocalCoudFlow
 {
-	private static final int NBR_WORKERS = 10;
-	private static final int NBR_CLIENTS = 10;
+	private static final int    NBR_WORKERS = 10;
+	private static final int    NBR_CLIENTS = 10;
 	private static final String WORKERS_RDY = "\001";
 
 	private static String self;
@@ -47,7 +43,8 @@ public class LocalCoudFlow
 					try
 					{
 						Thread.sleep(1000);
-					} catch (InterruptedException exception)
+					}
+					catch (InterruptedException exception)
 					{
 						exception.printStackTrace();
 					}
@@ -126,7 +123,8 @@ public class LocalCoudFlow
 			try
 			{
 				System.in.read();
-			} catch (IOException exception)
+			}
+			catch (IOException exception)
 			{
 				exception.printStackTrace();
 			}
@@ -135,7 +133,7 @@ public class LocalCoudFlow
 			for (int i = 0; i < NBR_CLIENTS; i++) new client_task().start();
 
 			var capacity = 0;
-			var workers = new ArrayList<ZFrame>();
+			var workers  = new ArrayList<ZFrame>();
 
 			var backends = ctx.createPoller(2);
 			backends.register(localbe, Poller.POLLIN);
@@ -160,7 +158,7 @@ public class LocalCoudFlow
 					workers.add(address);
 					capacity++;
 
-					var frame = msg.getFirst();
+					var frame     = msg.getFirst();
 					var frameData = new String(frame.getData(), ZMQ.CHARSET);
 
 					if (frameData.equals(WORKERS_RDY))
@@ -168,7 +166,8 @@ public class LocalCoudFlow
 						msg.destroy();
 						msg = null;
 					}
-				} else if (backends.pollin(1))
+				}
+				else if (backends.pollin(1))
 				{
 					msg = ZMsg.recvMsg(cloudbe);
 					if (msg == null) break; // Interrupted
@@ -200,11 +199,13 @@ public class LocalCoudFlow
 					{
 						msg = ZMsg.recvMsg(cloudfe);
 						routabel = 0;
-					} else if (frontends.pollin(0))
+					}
+					else if (frontends.pollin(0))
 					{
 						msg = ZMsg.recvMsg(localfe);
 						routabel = 1;
-					} else break;
+					}
+					else break;
 
 					if (routabel != 0 && args.length > 1 && rand.nextInt(5) == 0)
 					{
@@ -215,7 +216,8 @@ public class LocalCoudFlow
 
 						msg.push(args[random_peer]);
 						msg.send(cloudbe);
-					} else
+					}
+					else
 					{
 						var frame = workers.remove(0);
 						msg.wrap(frame);

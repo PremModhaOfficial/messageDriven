@@ -1,29 +1,101 @@
-#+TITLE: ZeroMQ Security - Combined Progress Report
-#+AUTHOR: Prem Modha
-#+DATE: <2025-09-10 Wed>
-
-* Summary
-- **Status:** In progress.
-- **Purpose:** Evaluate secure transport for ZeroMQ. Design secure dynamic key-distribution.
-- **Outcome:** Reviewed CurveZMQ and TLS via stunnel. Designed a secure Java bootstrap flow.
-
-* Goals
-- Prototype a secure bootstrap process.
-- Compare performance of CurveZMQ and TLS.
-- Create a working Java demo.
-- Prepare deployable stunnel configs.
-
-* Key Findings & Decisions
-- **Recommendation:** Use CurveZMQ for performance. Use TLS tunneling for enterprise PKI/compliance.
-- **Decision:** Do not broadcast unsigned keys. Sign them with a long-term key.
-
-* Work Completed
-- Approaches reviewed: CurveZMQ and TLS via stunnel.
-- Pseudocode created for Java server/client key-distribution.
-- Performance tradeoffs documented.
-
-* Today's Outcome (2025-09-10)
-- Designed a secure key distribution architecture. It uses **stunnel** and a dedicated **PUB/SUB** channel.
-- Clients get the server's public key from a secure PUB/SUB channel.
-- The client then builds a secure socket.
-
+* Paranoid Pirate Pattern
+** Overview
+*** Purpose and Context
+ZeroMQ provides various user-space request-reply patterns, reusable models for designing ZeroMQ architectures, including the Paranoid Pirate pattern. This pattern is specifically designed for **robust reliable queuing with heartbeating**, addressing weaknesses found in simpler patterns like the Simple Pirate Queue. It helps to handle server crashes, restarts, and network disconnects when multiple clients communicate with multiple servers.
+*** Comparison to Simple Pirate Pattern
+The Simple Pirate Queue pattern, which is a combination of two existing patterns, has weaknesses. It is not robust if the queue crashes and restarts, as clients will recover but workers will not; newly started queues won't recognise workers until they signal readiness. Additionally, it doesn't detect idle worker failures, leading to clients retrying requests for dead workers. The Paranoid Pirate pattern aims to fix these issues.
+*** Key Features and Improvements
+**** Heartbeating for Reliability
+The Paranoid Pirate pattern uses heartbeating to detect crashed or blocked workers and for the worker to detect if the queue has died, and vice versa. Heartbeat messages flow asynchronously in both directions, allowing either peer to decide if the other is "dead".
+**** DEALER Socket Usage
+For the Paranoid Pirate worker, a **DEALER socket** is used instead of a REQ socket. This provides the advantage of sending and receiving messages at any time, unlike the lock-step send/receive imposed by REQ sockets. The downside is that it requires manual envelope management.
+**** Protocol Specification
+A formal specification for the Pirate Pattern Protocol (PPP) exists on rfc.zeromq.org. This contract helps in ensuring compatibility and acts as a basis for development. Enhancements could include a protocol version number in the READY command and a message structure with a "message type" part to distinguish READY and HEARTBEAT from regular requests and replies.
+** Implementation in Java
+*** Paranoid Pirate Queue (`ParanoidQueue.java`)
+**** Worker Class Structure
+The Java implementation defines a `Worker` class within the `ppqueue` class, holding the worker's address (`ZFrame`), a printable `identity` (String), and an `expiry` timestamp (long).
+**** Heartbeat Liveness and Interval
+Constants are defined for `HEARTBEAT_LIVENESS` (e.g., 3, which is a reasonable value) and `HEARTBEAT_INTERVAL` (e.g., 1000 milliseconds).
+**** Protocol Constants
+The protocol defines `PPP_READY` (`"\001"`) to signal a worker is ready, and `PPP_HEARTBEAT` (`"\002"`) to signal a worker heartbeat.
+**** Queue Management
+The `ParanoidQueue` class manages a queue of available workers, handling incoming messages from the backend (workers) and routing client requests to available workers. It processes worker activity on the backend, using the worker's address for routing and updating their expiry time. It also purges expired workers from the queue.
+*** Paranoid Pirate Worker (`ParanoidWorker.java`)
+**** Helper Function `worker_socket`
+A helper function `worker_socket(ZContext ctx)` is provided to create and configure a **DEALER socket** connected to the Paranoid Pirate queue (e.g., `tcp://localhost:5556`). It immediately sends the `PPP_READY` signal to the queue.
+**** Heartbeat Management
+The worker maintains a `liveness` counter, decremented if no messages are received, and resets when a valid message or heartbeat is received from the queue. If `liveness` reaches zero, it indicates a heartbeat failure and triggers a reconnection attempt with exponential backoff for the `interval` (starting from `INTERVAL_INIT` and up to `INTERVAL_MAX`). Heartbeat messages (`PPP_HEARTBEAT`) are sent at regular `HEARTBEAT_INTERVAL`s.
+**** Message Handling
+The worker handles incoming messages from the queue. If it's a 3-part request, it processes it and sends a reply. If it's a 1-part `PPP_HEARTBEAT`, it updates its liveness. Invalid messages are logged as errors.
+*** Simple Pirate Pattern (`SimplePirate/`)
+**** Orchestrator (`Orchestrator.java`)
+The orchestrator coordinates the Simple Pirate pattern implementation, managing the setup and execution flow between clients, queue, and workers.
+**** Pirate Worker (`PirateWorker.java`)
+Implements the worker component of the Simple Pirate pattern, handling requests and providing responses with basic reliability mechanisms.
+**** Simple Queue (`SimpleQueue.java`)
+Provides the basic queuing functionality for the Simple Pirate pattern, routing requests between clients and workers without advanced heartbeating.
+*** Secure Socket Pattern
+The Secure Socket pattern implements ZeroMQ's CURVE security mechanism for authentication and encryption in message-driven architectures. This pattern addresses the critical need for secure communication in distributed systems where messages may traverse untrusted networks.
+**** CURVE Security Overview
+CURVE is ZeroMQ's built-in security mechanism that provides:
+- **Authentication**: Ensures that clients and servers can verify each other's identity
+- **Encryption**: All messages are encrypted using elliptic curve cryptography
+- **Forward Secrecy**: Each session uses unique keys, preventing past communications from being decrypted if long-term keys are compromised
+- **Anti-Replay Protection**: Prevents malicious replay of captured messages
+**** Key Management
+The pattern uses public-key cryptography where:
+- Each endpoint (client/server) generates a key pair (public and private keys)
+- Clients need the server's public key to establish secure connections
+- The server uses its private key to decrypt incoming messages and its public key for client verification
+**** Implementation Details (`SecureSocket.java`)
+***** Server Configuration
+The secure server implementation:
+- Generates a CURVE key pair using `Curve.generateKeyPair()`
+- Sets the server's public and secret keys on the REP socket
+- Enables CURVE server mode with `setCurveServer(true)`
+- Binds to a specified address and waits for secure client connections
+- Processes encrypted messages and sends encrypted responses
+***** Client Configuration  
+The secure client implementation:
+- Receives the server's public key (typically distributed through a secure channel)
+- Generates its own key pair for the session
+- Configures CURVE security using the `ZHelper.configureCurveSecurity()` utility
+- Sets a unique identity to distinguish itself from other clients
+- Connects to the server and exchanges encrypted messages
+***** Message Flow
+1. Client generates ephemeral key pair and connects using server's public key
+2. ZeroMQ handles the CURVE handshake automatically
+3. All subsequent messages are encrypted end-to-end
+4. Server processes requests and sends encrypted replies
+5. Both endpoints can verify message authenticity and integrity
+**** Utility Support (`ZHelper.java`)
+The `ZHelper` class provides essential utilities for secure communication:
+***** `configureCurveSecurity(Socket socket, byte[] serverPublicKey)`
+- Generates client key pair automatically
+- Configures socket with client's public/secret keys
+- Sets server's public key for authentication
+- Returns the generated client key pair for potential future use
+***** `setId(Socket sock)`
+- Assigns unique random identity to sockets
+- Essential for CURVE security to distinguish clients
+- Uses format: `XXXX-XXXX` with hexadecimal values
+**** Example Implementation (`Example2.java`)
+A simplified demonstration focusing on:
+- Basic secure client setup
+- Integration with the `ZHelper` utility functions
+- REQ socket configuration for secure communication
+- Connection establishment to a secure server endpoint
+**** Security Considerations
+***** Key Distribution
+- Server public keys must be distributed securely to clients
+- Consider using certificate authorities or pre-shared keys for key distribution
+- Implement key rotation policies for long-running systems
+***** Performance Impact
+- CURVE encryption adds computational overhead
+- Handshake process requires additional round trips
+- Consider performance implications for high-throughput scenarios
+***** Trust Model
+- Clients must have authentic copies of server public keys
+- Compromised client keys only affect that specific client
+- Server key compromise requires re-keying all clients

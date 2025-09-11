@@ -20,12 +20,10 @@ import org.zeromq.ZMsg;
 public class reactor
 {
 
-    private static final byte[] WORKER_READY = {'\011'};
-    private static final String FRONTEND = "ipc://frontend.ipc";
-    private static final String BACKEND = "ipc://backend.ipc";
-    private static final int CLIENTS = 10;
-    private static final int SERVERS = 10;
-    private static final IZLoopHandler backendHandler = new BackendHandler();
+    private static final byte[]        WORKER_READY    = {'\011'};
+    private static final String        FRONTEND        = "ipc://frontend.ipc";
+    private static final String        BACKEND         = "ipc://backend.ipc";
+    private static final IZLoopHandler backendHandler  = new BackendHandler();
     private static final IZLoopHandler frontendHandler = new FrontendHandler();
 
     private static class FrontendHandler implements IZLoopHandler
@@ -62,7 +60,7 @@ public class reactor
         public int handle(ZLoop loop, PollItem item, Object arg)
         {
             var handlerContext = (LBBroker) arg;
-            var msg = ZMsg.recvMsg(handlerContext.backend);
+            var msg            = ZMsg.recvMsg(handlerContext.backend);
             if (msg != null)
             {
                 var address = msg.unwrap();
@@ -105,15 +103,16 @@ public class reactor
             loop.addPoller(item, backendHandler, brok);
 
 
-        } catch (Exception exception)
+        }
+        catch (Exception exception)
         {
         }
     }
 
     private static class LBBroker
     {
-        Socket frontend; //  Listen to clients
-        Socket backend;  //  Listen to workers
+        Socket        frontend; //  Listen to clients
+        Socket        backend;  //  Listen to workers
         Queue<ZFrame> workers;  //  List of ready workers
     };
 }
