@@ -1,0 +1,55 @@
+Generate a 35-45 min video script: "Building a Multithreaded Stack and API" for ZeroMQ's Clone Pattern, focusing on the `clone` class.
+
+**Introduction**
+- Hook: We've built a scalable Clone Pattern system, but its sockets, protocols, and failover logic are daunting. How do we simplify it for developers?
+- Problem: Distributed patterns are powerful but shouldn't expose all complexity. We need a high-level, user-friendly API.
+- Recap: Summarize `clonesrv6` and `clonecli6`—multiple sockets, Binary Star failover, snapshot, etc.
+
+**Core Concept 1: Need for High-Level APIs**
+- Developer Experience: Low-level details cause bugs; simple APIs let devs focus on logic.
+- Encapsulation: APIs hide implementation, allowing backend evolution.
+- Intelligence & Reusability: APIs embed logic (failover, retry) and are reusable.
+- ZeroMQ Philosophy: ZeroMQ offers simple sockets; next step is app-specific APIs.
+- Visual: Diagram—API as a "black box" over complex system.
+
+**Core Concept 2: `clone` Class Architecture**
+- Two-Part Design:
+  1. Frontend: Developer-facing, simple methods (`clone_set`, `clone_get`, `clone_connect`), talks to backend via inproc pipe.
+  2. Backend Agent (Worker Thread): Handles ZeroMQ sockets, Clustered Hashmap Protocol, reliability logic.
+- Communication: Frontend/backend use ZeroMQ PAIR sockets over `inproc://`.
+- Backend Agent (`agent_t`) Responsibilities:
+  1. Initial Snapshot: Gets snapshot from first server.
+  2. Failover: Manages multiple servers, switches on failure.
+  3. Polling: Uses reactor (`zmq_poll`) to monitor pipe and sockets.
+  4. Command Handling: Processes frontend commands ("SET", "GET").
+  5. Update Application: Applies server updates to local `kvmap` in order.
+  6. Periodic Tasks: Manages TTL, server expiry, etc.
+- Multithreading: Backend runs in its own thread, keeping main app responsive.
+- Visual: Diagram—app thread → `clone_t` frontend → inproc pipe → `agent_t` backend → ZeroMQ sockets, `kvmap`.
+
+**Core Concept 3: `clone` Class API**
+- Key Methods:
+  - `clone_new()`: Create instance
+  - `clone_destroy()`: Cleanup
+  - `clone_subtree(subtree)`: Set subtree
+  - `clone_connect(address, service)`: Connect to server (abstracts ports)
+  - `clone_set(key, value, ttl)`: Set key-value with TTL
+  - `clone_get(key)`: Get value from local `kvmap`
+- Client Example (`clonecli6`): Uses simple API to connect and set key-values, unaware of underlying complexity.
+- Visual: Code snippets—`clone` API vs. raw ZeroMQ.
+
+**Feynman Technique: Why Two Threads?**
+- Question: Why split frontend and backend agent with a pipe, not a single object?
+- Answer: Frontend runs in app thread (simple, responsive). Backend agent polls sockets/timers in its own thread, handling blocking I/O in background. This keeps app interaction instant and non-blocking.
+- Analogy: Waiter (frontend) takes orders; chef (backend) manages kitchen (sockets, state, messages). Waiter doesn't need to know cooking details.
+
+**Conclusion & Takeaways**
+- Recap: `clone` class offers a multithreaded API encapsulating Clone Pattern complexity.
+- Design: Frontend/backend separation, inproc comms, reactor-based backend.
+- Impact: Simplifies distributed dev, boosts maintainability, ensures robustness.
+- Call to Action: Build your own abstractions/APIs over ZeroMQ to empower others.
+
+**Visuals**
+- Architectural diagram: app → frontend → pipe → backend agent → ZeroMQ sockets.
+- Flowchart: `agent_t` main loop (poll pipe/sockets, handle commands, apply updates).
+- Comparison: raw ZeroMQ vs. `clone` API.

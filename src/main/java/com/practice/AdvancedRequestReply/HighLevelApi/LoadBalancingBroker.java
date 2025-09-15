@@ -18,10 +18,10 @@ import com.practice.zeroUtil.ZHelper;
 public class LoadBalancingBroker
 {
     private static final byte[] WORKER_READY = {'\011'};
-    private static final String FRONTEND = "ipc://frontend.ipc";
-    private static final String BACKEND = "ipc://backend.ipc";
-    private static final int CLIENTS = 10;
-    private static final int SERVERS = 10;
+    private static final String FRONTEND     = "ipc://frontend.ipc";
+    private static final String BACKEND      = "ipc://backend.ipc";
+    private static final int    CLIENTS      = 10;
+    private static final int    SERVERS      = 10;
 
     private static class ClentTask implements ZThread.IDetachedRunnable
     {
@@ -39,7 +39,8 @@ public class LoadBalancingBroker
 
                 System.out.println("client got: %s".formatted(client.recvStr()));
 
-            } catch (Exception exception)
+            }
+            catch (Exception exception)
             {
             }
         }
@@ -62,7 +63,8 @@ public class LoadBalancingBroker
                 var frame = new ZFrame(WORKER_READY);
                 frame.send(worker, 0);
 
-            } catch (Exception exception)
+            }
+            catch (Exception exception)
             {
             }
         }
@@ -74,7 +76,7 @@ public class LoadBalancingBroker
         try (var context = new ZContext())
         {
             var frontend = context.createSocket(SocketType.ROUTER);
-            var backend = context.createSocket(SocketType.ROUTER);
+            var backend  = context.createSocket(SocketType.ROUTER);
 
             frontend.bind(FRONTEND);
             backend.bind(BACKEND);
@@ -115,7 +117,8 @@ public class LoadBalancingBroker
                     if (Arrays.equals(frame.getData(), WORKER_READY))
                     {
                         message.destroy();
-                    } else
+                    }
+                    else
                     {
                         message.send(frontend);
                     }
@@ -134,7 +137,8 @@ public class LoadBalancingBroker
 
             }
 
-        } catch (Exception exception)
+        }
+        catch (Exception exception)
         {
         }
     }

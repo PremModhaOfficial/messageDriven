@@ -1,0 +1,52 @@
+Generate 35-45min video script deconstructing "Clustered Hashmap Protocol(CHP)" in ZeroMQ Clone Pattern
+Intro:
+ Hook:Complex machine needs blueprint.CHP=blueprint for reliable shared state system
+ Problem:Clone Pattern pieces(snapshots,updates,failover)>protocol+design philosophy
+ Recap:Features of clonesrv6+clonecli6=Clone Pattern
+
+Core1 CHP:
+ Def:CHP=formal spec for Clone Pattern-distrib apps share state
+ Services:
+  StateDist:kv updates pub
+  Snap:new clients get state
+  Updates:client changes
+  Fail:stay available
+  Ephem:temp data+subs
+ Purpose:protocol=interop+clarity
+ Visual:Clone Pattern flows(state,upd,snap,heart)
+
+Core2 ZMQ Design:
+ A1-MultiSocket(Clone):
+  Desc:diff socks/flow(PUB-SUB=upd,RTR-DEAL=snap,PUB-SUB=heart)
+  Pro:flows clean,best pattern fit
+  Con:complex socket mgmt
+  CHP:
+   RTR@P=snap
+   PUB@P+1=live
+   SUB@P+2=peer
+   PULL=cli>srv
+ A2-SingleSocket:
+  Desc:1RTR(srv)+DEAL(cli)
+  Pro:simple 1conn/peer
+  Con:complex msgs(meta:snap/upd/heart)
+ Visual:compare approaches
+
+Core3 RFC:
+ Key:MUST=req,SHOULD=warn,MAY=opt
+ Use:cross-lang standards
+ Visual:CHP spec examples
+
+Why Protocol?
+ Q:Why not just API?
+ A:Need formal spec for:
+  1.py<->java comm
+  2.debug ref
+  3.extend base
+  4.clear contract
+ Like:manual vs blueprint
+
+Visual:
+ 2designs
+ RFC ex
+ CHP map
+
